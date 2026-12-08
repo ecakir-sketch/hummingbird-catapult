@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Catapult</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f4ee; --panel:#ffffff; --panel2:#f0ede4; --line:#e2ddd0;
+  --text:#1d2433; --muted:#5d6678; --accent:#e8590c; --accent2:#1971c2;
+  --red:#e03131; --yellow:#f59f00; --green:#2f9e44; --purple:#7048e8;
+  --blk-event:#2f80ed; --blk-hb:#8a5cf6; --blk-logic:#14a37f; --blk-basic:#1e88e5; --blk-loop:#e2731c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Space Grotesk",system-ui,sans-serif;overflow:hidden;
+  background-image:linear-gradient(rgba(25,113,194,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(25,113,194,.06) 1px,transparent 1px);
+  background-size:40px 40px}
+.mono{font-family:"JetBrains Mono",monospace}
+.top{position:fixed;top:0;left:0;right:0;height:56px;display:flex;align-items:center;gap:16px;padding:0 24px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:10}
+.brand{font-weight:700;letter-spacing:.04em}
+.brand span{color:var(--accent)}
+.tag{font-size:13px;color:var(--muted);border:1px solid var(--line);padding:4px 10px;border-radius:99px}
+.spacer{flex:1}
+.timer{display:flex;align-items:center;gap:8px}
+.timer .t{font-family:"JetBrains Mono",monospace;font-size:22px;min-width:76px;text-align:center;padding:2px 8px;border-radius:8px;background:var(--panel2)}
+.timer .t.warn{color:#fff;background:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent2)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+button.small{padding:4px 10px;font-size:14px}
+.deck{position:absolute;top:56px;bottom:56px;left:0;right:0}
+.slide{position:absolute;inset:0;padding:30px 56px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(40px);transition:opacity .45s,transform .45s;overflow:auto}
+.slide.active{opacity:1;pointer-events:auto;transform:none}
+.kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:15px;margin-bottom:8px}
+h1{font-size:clamp(40px,6vw,84px);line-height:1;letter-spacing:-.02em}
+h2{font-size:clamp(30px,3.4vw,48px);line-height:1.05;margin-bottom:18px}
+p.lead{font-size:clamp(18px,1.8vw,25px);color:var(--muted);max-width:62ch;line-height:1.4}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 2px 10px rgba(29,36,51,.05)}
+.big{font-size:clamp(20px,2.1vw,29px);line-height:1.35}
+.nav{position:fixed;bottom:0;left:0;right:0;height:56px;display:flex;align-items:center;gap:12px;padding:0 24px;border-top:1px solid var(--line);background:rgba(255,255,255,.92);z-index:10}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.dot{width:30px;height:6px;border-radius:3px;background:var(--line);cursor:pointer}
+.dot.on{background:var(--accent)}
+.count{color:var(--muted);font-size:14px;min-width:60px;text-align:right}
+.stage{width:100%;max-width:640px;margin:auto;display:block}
+#arm{transform-origin:200px 250px;transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+#arm.fire{transform:rotate(72deg)}
+#horn{transform-origin:150px 232px;transition:transform .3s}
+#horn.open{transform:rotate(-90deg)}
+.led{transition:fill .2s}
+.wave{opacity:0}
+.wave.on{animation:wave 1s infinite}
+@keyframes wave{0%{opacity:.9}100%{opacity:0}}
+.ipo{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:18px;align-items:stretch;margin:10px 0 22px}
+.ipo .card{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+.ipo .arrow{align-self:center;font-size:44px;color:var(--accent)}
+.ipo h3{font-size:28px}
+.ipo .lbl{font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.blocks{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+@media (min-width:1100px){.blocks{flex-wrap:nowrap}.blocks .card{flex:none;width:300px}}
+.stack{display:flex;flex-direction:column}
+.blk{font-family:"JetBrains Mono",monospace;font-size:clamp(14px,1.3vw,18px);color:#fff;padding:10px 14px;border-radius:8px;margin:3px 0;box-shadow:0 3px 0 rgba(0,0,0,.18);width:max-content;max-width:100%}
+.blk .v{background:#fff;color:#222;border-radius:12px;padding:1px 8px;margin:0 3px}
+.blk.event{background:var(--blk-event);border-radius:14px 14px 8px 8px}
+.blk.hb{background:var(--blk-hb)}
+.blk.logic{background:var(--blk-logic)}
+.blk.basic{background:var(--blk-basic)}
+.blk.loop{background:var(--blk-loop);border-radius:14px 14px 8px 8px}
+.indent{margin-left:24px;border-left:14px solid var(--blk-loop);padding-left:6px;border-radius:0 0 0 8px}
+.indent.l{border-left-color:var(--blk-logic)}
+.check{display:flex;gap:14px;align-items:flex-start;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);cursor:pointer;font-size:clamp(17px,1.6vw,22px);margin-bottom:10px;transition:.2s}
+.check .box{flex:none;width:30px;height:30px;border-radius:8px;border:2px solid var(--muted);display:grid;place-items:center;font-weight:700}
+.check.done{border-color:var(--green);background:#ebfbee}
+.check.done .box{background:var(--green);border-color:var(--green);color:#fff}
+.pa{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.pa .card{text-align:center}
+.pa .card b{display:block;font-size:20px;margin-top:8px}
+.pa .card small{color:var(--muted);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:18px}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+th{color:var(--muted);font-weight:500;font-size:14px;text-transform:uppercase;letter-spacing:.08em}
+.stat{display:flex;gap:14px;margin-top:14px}
+.stat .card{flex:1;padding:14px}
+.stat .n{font-size:34px;font-weight:700;font-family:"JetBrains Mono",monospace}
+.stat .k{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+#target{cursor:crosshair;width:100%;max-width:min(440px,58vh);display:block;margin:auto}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.roles .card h3{color:var(--accent2);margin-bottom:6px}
+.pill{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;font-size:14px;color:#fff}
+input[type=range]{width:100%;accent-color:var(--accent)}
+/* agenda */
+.agenda{display:grid;gap:10px;max-width:1100px}
+.ag{display:grid;grid-template-columns:120px 1fr auto;gap:18px;align-items:center;padding:14px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);cursor:pointer;font-size:clamp(17px,1.7vw,23px)}
+.ag:hover{border-color:var(--accent2)}
+.ag .tm{font-family:"JetBrains Mono",monospace;color:var(--muted);font-size:17px}
+.ag .ph{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--panel2);color:var(--muted)}
+.ag.proj{border:2px solid var(--accent);background:#fff4e6}
+.ag.proj .ph{background:var(--accent);color:#fff}
+/* brief */
+.ribbon{display:inline-block;background:var(--accent);color:#fff;font-weight:700;letter-spacing:.12em;padding:6px 14px;border-radius:8px;font-size:15px;margin-bottom:12px}
+.brief{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;flex:1}
+.brief h3{font-size:15px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.brief ul{padding-left:22px;font-size:clamp(16px,1.5vw,20px);line-height:1.5}
+/* build steps */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;transition:.2s;position:relative}
+.step .num{width:38px;height:38px;border-radius:50%;background:var(--accent2);color:#fff;display:grid;place-items:center;font-weight:700;font-size:19px;margin-bottom:10px}
+.step h4{font-size:19px;margin-bottom:6px}
+.step p{color:var(--muted);font-size:15px;line-height:1.4}
+.step.done{border-color:var(--green);background:#ebfbee}
+.step.done .num{background:var(--green)}
+.step.gate{border:2px dashed var(--red)}
+/* teacher notes */
+#notes{position:fixed;right:20px;bottom:70px;width:min(440px,calc(100% - 32px));max-height:45vh;overflow:auto;background:#fffbe6;border:2px solid var(--yellow);border-radius:14px;padding:16px 18px;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.15);display:none;font-size:16px;line-height:1.5}
+#notes.show{display:block}
+#notes .h{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#a36a00;margin-bottom:6px}
+@media (max-width:820px){
+  body{overflow:auto}
+  .slide{padding:20px 16px}
+  .grid2,.ipo,.pa,.roles,.brief,.steps{grid-template-columns:1fr}
+  .ipo .arrow{transform:rotate(90deg)}
+  .top .tag,.timer .small{display:none}
+  .ag{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">SMART <span>CATAPULT</span></div>
+  <div class="tag">PLTW IED · Unit 4 · Making Things Move</div>
+  <div class="spacer"></div>
+  <button class="small" onclick="toggleNotes()" title="Press N">📝 Teacher Notes</button>
+  <div class="timer">
+    <button class="small" onclick="setTimer(60)">1m</button>
+    <button class="small" onclick="setTimer(300)">5m</button>
+    <button class="small" onclick="setTimer(600)">10m</button>
+    <div class="t" id="tDisp">0:00</div>
+    <button class="small" id="tBtn" onclick="toggleTimer()">▶</button>
+  </div>
+</div>
+
+<div class="deck" id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide" data-timer="0" data-notes="Have this on the board as students walk in. Click 'Launch Demo' once to grab attention, then go to the agenda.">
+  <div class="grid2">
+    <div>
+      <div class="kicker">Today's Mission</div>
+      <h1>Smart<br>Catapult</h1>
+      <p class="lead" style="margin-top:18px">Engineer an <b style="color:var(--text)">electromechanical launch system</b>: a catapult that fires itself when its sensor detects a target.</p>
+      <div class="card" style="margin-top:24px;max-width:620px">
+        <div class="kicker" style="font-size:13px">Objective</div>
+        <div style="font-size:clamp(17px,1.6vw,22px);line-height:1.4">I can program a Hummingbird servo and distance sensor to trigger a catapult, then use launch data to evaluate its <b style="color:var(--accent2)">precision</b> and <b style="color:var(--accent)">accuracy</b>.</div>
+      </div>
+    </div>
+    <div>
+      <svg class="stage" viewBox="0 0 640 330" id="cat1" aria-label="Animated catapult"></svg>
+      <div style="text-align:center;margin-top:10px"><button class="primary" onclick="demoLaunch('cat1')">🚀 Launch Demo</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide" data-timer="0" data-notes="Show students the whole road map. Point out the orange row: the project starts at minute 15 when they get the Design Brief. Click any row to jump to that slide.">
+  <div class="kicker">Today's Plan · 90 min</div>
+  <h2>How today works</h2>
+  <div class="agenda">
+    <div class="ag" onclick="goId('donow')"><span class="tm">0–8</span><span>✏️ Do Now: Where is the energy?</span><span class="ph">Warm-up</span></div>
+    <div class="ag" onclick="goId('ipo')"><span class="tm">8–15</span><span>💡 Big Idea: Electromechanical systems</span><span class="ph">Learn</span></div>
+    <div class="ag proj" onclick="goId('brief')"><span class="tm">15–20</span><span>🚩 <b>Project starts:</b> Design Brief + team roles</span><span class="ph">Project</span></div>
+    <div class="ag" onclick="goId('sim')"><span class="tm">20–35</span><span>👀 I Do / We Do: How it works + the code</span><span class="ph">Model</span></div>
+    <div class="ag proj" onclick="goId('build')"><span class="tm">35–65</span><span>🔧 Build, wire, code, test</span><span class="ph">Project</span></div>
+    <div class="ag proj" onclick="goId('data')"><span class="tm">65–80</span><span>🎯 Launch test: 5 trials + data</span><span class="ph">Project</span></div>
+    <div class="ag" onclick="goId('exit')"><span class="tm">80–90</span><span>📤 Exit Ticket</span><span class="ph">Reflect</span></div>
+  </div>
+</section>
+
+<!-- 3 DO NOW -->
+<section class="slide" id="donow" data-timer="480" data-notes="Everybody Writes, 8 min (timer is set). Then Cold Call 2–3 students. Listen for 'stored energy' (rubber band / spring) and 'release / trigger'. Bridge: 'Today, a robot will pull that trigger.'">
+  <div class="kicker">Do Now · Everybody Writes · 8 min</div>
+  <h2>Where does a catapult store its energy?</h2>
+  <div class="card big" style="max-width:1000px">
+    A catapult stores energy and then releases it.<br><br>
+    <b>1.</b> Where is the energy stored in a catapult?<br>
+    <b>2.</b> What has to happen for that energy to be released?
+  </div>
+  <p class="lead" style="margin-top:22px">✏️ Write in complete sentences. Be ready to be called on.</p>
+</section>
+
+<!-- 4 IPO -->
+<section class="slide" id="ipo" data-timer="60" data-notes="Explain input → process → output. Ask: 'Which part is the brain?' Then Turn & Talk for 60 sec (timer is set). Possible answers: automatic doors, motion lights, garage door sensor, hand dryer.">
+  <div class="kicker">Big Idea</div>
+  <h2>Electromechanical System</h2>
+  <p class="lead" style="margin-bottom:14px">Electronics + a mechanism working together. Every smart device follows the same pattern:</p>
+  <div class="ipo">
+    <div class="card"><div class="lbl" style="color:var(--accent2)">Input</div>
+      <svg width="90" height="70" viewBox="0 0 90 70"><rect x="10" y="20" width="44" height="30" rx="6" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/><circle cx="24" cy="35" r="8" fill="#1d2433"/><circle cx="42" cy="35" r="8" fill="#1d2433"/><path d="M60 25 q8 10 0 20 M68 20 q12 15 0 30" stroke="#1971c2" stroke-width="3" fill="none"/></svg>
+      <h3>Distance Sensor</h3><div style="color:var(--muted)">"Is something in front of me?"</div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><div class="lbl" style="color:var(--purple)">Process</div>
+      <svg width="90" height="70" viewBox="0 0 90 70"><rect x="15" y="10" width="60" height="50" rx="8" fill="#f3f0ff" stroke="#7048e8" stroke-width="2"/><g fill="#7048e8"><circle cx="33" cy="28" r="4"/><circle cx="57" cy="28" r="4"/><rect x="30" y="40" width="30" height="5" rx="2"/></g></svg>
+      <h3>micro:bit Code</h3><div style="color:var(--muted)">"If distance &lt; 15 cm, launch!"</div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><div class="lbl" style="color:var(--accent)">Output</div>
+      <svg width="90" height="70" viewBox="0 0 90 70"><rect x="15" y="25" width="40" height="28" rx="4" fill="#fff4e6" stroke="#e8590c" stroke-width="2"/><circle cx="35" cy="25" r="7" fill="#e8590c"/><rect x="33" y="8" width="40" height="7" rx="3" fill="#e8590c"/></svg>
+      <h3>Servo Release</h3><div style="color:var(--muted)">Latch opens → arm fires</div></div>
+  </div>
+  <div class="card big" style="border-color:var(--accent)">💬 <b>Turn &amp; Talk (60 sec):</b> Name one other device that uses input → process → output.</div>
+</section>
+
+<!-- 5 DESIGN BRIEF -->
+<section class="slide" id="brief" data-timer="300" data-notes="THIS IS WHERE THE PROJECT STARTS. Read the problem aloud. Teams of 3 pick roles now (5 min timer). Hand out one kit per team only after roles are written on their paper. Kits stay closed until the Build slide.">
+  <div><span class="ribbon">🚩 PROJECT START</span></div>
+  <h2>Design Brief: Hands-Free Launcher</h2>
+  <div class="brief">
+    <div class="card">
+      <h3 style="color:var(--accent)">The Problem</h3>
+      <p style="font-size:clamp(17px,1.6vw,21px);line-height:1.45;margin-bottom:14px">Our STEM Night needs a game that launches by itself. A player waves a hand in front of the machine, and it fires a pom-pom at a target 2 meters away.</p>
+      <h3 style="color:var(--accent)">Your Design Statement</h3>
+      <p style="font-size:clamp(17px,1.6vw,21px);line-height:1.45">Design, build, and program a catapult that <b>launches automatically</b> when the distance sensor detects a hand, and lands <b>as close to the target as possible, every time.</b></p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card"><h3 style="color:var(--accent2)">Constraints</h3>
+        <ul><li>The Hummingbird servo is the <b>only</b> release</li><li>Soft projectiles only</li><li>Must relock with button A</li><li>Build time: 30 minutes</li></ul></div>
+      <div class="card"><h3 style="color:var(--green)">Deliverables</h3>
+        <ul><li>Working smart catapult</li><li>Data table: 5 trials, mean, range</li><li>Exit ticket</li></ul></div>
+    </div>
+  </div>
+  <div class="roles">
+    <div class="card"><h3>🔧 Builder</h3>Mounts the servo latch and sensor.</div>
+    <div class="card"><h3>💻 Programmer</h3>Builds and tests the block code.</div>
+    <div class="card"><h3>📏 Data Engineer</h3>Measures landings, calculates mean and range.</div>
+  </div>
+</section>
+
+<!-- 6 SIMULATOR -->
+<section class="slide" id="sim" data-timer="0" data-notes="I DO. Drag the slider slowly toward the catapult. Stop at 20 cm and ask: 'Why didn't it fire?' Then cross 15 cm. Show Button A relock. Change the threshold and ask: 'What happens if the threshold is too big?' (It fires at the wrong time.)">
+  <div class="kicker">I Do · How it works</div>
+  <h2>Move the hand. Watch the system think.</h2>
+  <div class="grid2">
+    <div><svg class="stage" viewBox="0 0 640 330" id="cat2"></svg></div>
+    <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:var(--muted)">Hand distance</span><span class="mono" style="font-size:40px;font-weight:700" id="distOut">60 cm</span></div>
+        <input type="range" min="2" max="80" value="60" id="distIn">
+        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:14px"><span>close</span><span>trigger: &lt; <b id="thrOut" style="color:var(--accent)">15</b> cm</span><span>far</span></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div style="color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.1em">System status</div>
+        <div id="status" class="big" style="margin-top:6px">🔴 LOCKED · Waiting for a hand</div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button onclick="resetSim()">🔄 Button A: Relock</button>
+        <button onclick="changeThr(-5)">Threshold −5</button>
+        <button onclick="changeThr(5)">Threshold +5</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 CODE -->
+<section class="slide" id="code" data-timer="0" data-notes="WE DO. Programmers open their laptops and build the code block by block with you. Check for understanding: 'Why does the lock block go in on start AND on button A?' (So the arm is locked before loading.) Everyone tests the servo 0° → 90° with NO catapult attached.">
+  <div class="kicker">We Do · Build the code together</div>
+  <h2>The Code</h2>
+  <div class="blocks">
+    <div class="stack">
+      <div class="blk event">on start</div>
+      <div class="indent" style="border-left-color:var(--blk-event)">
+        <div class="blk hb">set Position Servo <span class="v">1</span> to <span class="v">0</span>°</div>
+        <div class="blk hb">set Tri-Color LED <span class="v">1</span> to <span class="v" style="color:#d11">red</span></div>
+      </div>
+      <div style="height:20px"></div>
+      <div class="blk event">on button <span class="v">A</span> pressed</div>
+      <div class="indent" style="border-left-color:var(--blk-event)">
+        <div class="blk hb">set Position Servo <span class="v">1</span> to <span class="v">0</span>°</div>
+        <div class="blk hb">set Tri-Color LED <span class="v">1</span> to <span class="v" style="color:#d11">red</span></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="blk loop">forever</div>
+      <div class="indent">
+        <div class="blk logic">if <span class="v">Distance 1 &lt; 15 cm</span> then</div>
+        <div class="indent l">
+          <div class="blk hb">set Tri-Color LED <span class="v">1</span> to <span class="v" style="color:#b80">yellow</span></div>
+          <div class="blk basic">pause <span class="v">1000</span> ms</div>
+          <div class="blk hb">set Tri-Color LED <span class="v">1</span> to <span class="v" style="color:#080">green</span></div>
+          <div class="blk hb">set Position Servo <span class="v">1</span> to <span class="v">90</span>°</div>
+          <div class="blk basic">pause <span class="v">2000</span> ms</div>
+          <div class="blk hb">set Tri-Color LED <span class="v">1</span> to <span class="v">off</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kicker" style="font-size:13px">Key Ideas</div>
+      <p style="font-size:19px;line-height:1.5"><b style="color:var(--accent)">0°</b> = locked<br><b style="color:var(--accent)">90°</b> = released<br><br>Lock on <b>start</b> and on <b>button A</b> so you can reload safely.<br><br>⚠️ Test the servo with <b>no load</b> first.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 BUILD STEPS -->
+<section class="slide" id="build" data-timer="600" data-notes="YOU DO (35–65 min). Kits open now. Click each step as the class reaches it. Step 4 is a GATE: teams must show you a no-load servo test before loading the arm. Circulate: check horn overlap and sensor direction. Use the 10-min timer in 3 rounds.">
+  <div><span class="ribbon">🔧 PROJECT · BUILD</span></div>
+  <h2>Build, Wire, Code, Test</h2>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h4>Build the catapult</h4><p>Assemble the catapult kit. Make sure the arm swings freely.</p></div>
+    <div class="step"><div class="num">2</div><h4>Mount the servo latch</h4><p>Zip-tie the servo so the horn hooks over the arm by <b>at least 1 cm</b>.</p></div>
+    <div class="step"><div class="num">3</div><h4>Wire it</h4><p>Servo → port 1 · Distance → port 1 · LED → port 1 · Battery pack ON.</p></div>
+    <div class="step gate"><div class="num">4</div><h4>🛑 No-load test</h4><p>Run the code with the arm <b>empty</b>. Show your teacher before loading.</p></div>
+    <div class="step"><div class="num">5</div><h4>Load and launch</h4><p>Lock, load a pom-pom, wave a hand. Adjust until it works every time.</p></div>
+  </div>
+  <div class="grid2" style="flex:none;margin-top:18px;align-items:stretch">
+    <div class="card" style="border-color:var(--red)">
+      <div class="kicker" style="color:var(--red)">⚠️ Safety First</div>
+      <p style="font-size:clamp(17px,1.7vw,22px);line-height:1.6">🥽 Safety glasses on · 🧶 Soft projectiles only<br>🚫 Nobody in the launch lane · ✋ Hands away from a locked arm</p>
+    </div>
+    <div class="card">
+      <div class="kicker" style="color:var(--accent2)">Stuck? Check these first</div>
+      <p style="font-size:clamp(16px,1.5vw,20px);line-height:1.6">Servo won't move → <b>port, block, power</b><br>Fires right away → check your <b>sensor reading</b><br>Arm slips → <b>more horn overlap</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 PRECISION VS ACCURACY -->
+<section class="slide" id="pa-s" data-timer="0" data-notes="Quick mini-lesson before testing (3 min). Point to each target and ask: 'Close to the target, or close to each other?' Right Is Right: make students use the exact word.">
+  <div class="kicker">Before you test · Engineering vocabulary</div>
+  <h2>Precision vs. Accuracy</h2>
+  <div class="pa" id="pa"></div>
+  <div class="grid2" style="flex:none;margin-top:20px;align-items:stretch">
+    <div class="card big"><b style="color:var(--accent)">Accuracy</b> = how close to the <b>target</b><br><span style="color:var(--muted)">Measure it with the <b>mean</b></span></div>
+    <div class="card big"><b style="color:var(--accent2)">Precision</b> = how close to <b>each other</b><br><span style="color:var(--muted)">Measure it with the <b>range</b></span></div>
+  </div>
+</section>
+
+<!-- 10 DATA -->
+<section class="slide" id="data" data-timer="600" data-notes="YOU DO (65–80 min). Target is taped 2 m from the catapult. Each team does 5 automatic launches. Data Engineers measure from the TARGET CENTER. Call one team up to enter their 5 landings on the board target, and discuss the verdict with the class.">
+  <div><span class="ribbon">🎯 PROJECT · TEST</span></div>
+  <h2>Click where each launch landed</h2>
+  <div class="grid2" style="align-items:start">
+    <div>
+      <svg id="target" viewBox="0 0 440 440"></svg>
+      <div style="text-align:center;color:var(--muted);font-size:14px;margin-top:6px">Each ring = 5 cm · target is 2 m from the catapult</div>
+    </div>
+    <div>
+      <table><thead><tr><th>Trial</th><th>Distance from center</th><th>Direction</th></tr></thead><tbody id="rows"></tbody></table>
+      <div class="stat">
+        <div class="card"><div class="k">Mean (accuracy)</div><div class="n" id="mean" style="color:var(--accent)">–</div></div>
+        <div class="card"><div class="k">Range (precision)</div><div class="n" id="range" style="color:var(--accent2)">–</div></div>
+      </div>
+      <div class="card" style="margin-top:12px" id="verdict">Record 5 launches to see your verdict.</div>
+      <div style="margin-top:12px;display:flex;gap:10px"><button onclick="undoPt()">↶ Undo</button><button onclick="clearPts()">Clear</button><button onclick="examplePts()">Show example</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 EXIT -->
+<section class="slide" id="exit" data-timer="300" data-notes="Everybody Writes (timer is set). Students submit the data table and exit ticket in Google Classroom. Exemplar: 'More precise than accurate: range 7 cm, but mean 10.8 cm short. Move the catapult closer or add tension.'">
+  <div class="kicker">Exit Ticket · Everybody Writes</div>
+  <h2>Is your catapult more precise or more accurate?</h2>
+  <div class="card big" style="max-width:1050px">
+    <b>1.</b> Use your <b style="color:var(--accent)">mean</b> and <b style="color:var(--accent2)">range</b> as evidence.<br><br>
+    <b>2.</b> What <b>one</b> design or code change would improve your catapult? Why?
+  </div>
+  <p class="lead" style="margin-top:22px">📤 Submit your data table and exit ticket in Google Classroom.</p>
+</section>
+
+</div>
+
+<div id="notes"><div class="h">Teacher Notes · press N to hide</div><div id="notesTxt"></div></div>
+
+<div class="nav">
+  <button onclick="go(cur-1)">← Back</button>
+  <div class="dots" id="dots"></div>
+  <span class="count" id="count"></span>
+  <button class="primary" onclick="go(cur+1)">Next →</button>
+</div>
+
+<script>
+function drawCatapult(id){
+  const s=document.getElementById(id);
+  s.innerHTML=`
+  <line x1="0" y1="300" x2="640" y2="300" stroke="#c9c2b2" stroke-width="3"/>
+  <g transform="translate(590,290)"><ellipse rx="40" ry="9" fill="#e03131"/><ellipse rx="26" ry="6" fill="#fff"/><ellipse rx="12" ry="3" fill="#e03131"/></g>
+  <rect x="80" y="270" width="250" height="24" rx="6" fill="#c98a4b"/>
+  <polygon points="180,270 200,232 220,270" fill="#9a6431"/>
+  <circle cx="200" cy="250" r="7" fill="#495057" stroke="#fff" stroke-width="2"/>
+  <rect x="141" y="228" width="18" height="44" fill="#7a4e26"/>
+  <rect x="122" y="200" width="56" height="32" rx="5" fill="#343a40" stroke="#7048e8" stroke-width="2"/>
+  <text x="150" y="220" text-anchor="middle" fill="#d0bfff" font-size="11" font-family="JetBrains Mono">SERVO</text>
+  <g id="arm">
+    <rect x="70" y="243" width="140" height="14" rx="6" fill="#c98a4b" stroke="#9a6431"/>
+    <path d="M62 236 q8 20 26 0" fill="#c98a4b" stroke="#9a6431" stroke-width="3"/>
+    <circle class="ball" cx="75" cy="232" r="11" fill="#e8590c"/>
+  </g>
+  <line x1="200" y1="250" x2="300" y2="272" stroke="#e03131" stroke-width="4"/>
+  <g id="horn"><rect x="145" y="226" width="10" height="34" rx="4" fill="#fff" stroke="#343a40" stroke-width="1.5"/><circle cx="150" cy="232" r="4" fill="#343a40"/></g>
+  <rect x="240" y="200" width="80" height="50" rx="8" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+  <text x="280" y="229" text-anchor="middle" fill="#1971c2" font-size="11" font-family="JetBrains Mono">micro:bit</text>
+  <circle class="led" cx="305" cy="212" r="7" fill="#e03131"/>
+  <g transform="translate(340,240)"><rect width="34" height="22" rx="4" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/><circle cx="10" cy="11" r="5" fill="#1d2433"/><circle cx="24" cy="11" r="5" fill="#1d2433"/>
+    <path class="wave" d="M42 0 q10 11 0 22" stroke="#1971c2" stroke-width="3" fill="none"/></g>
+  <g class="obj" transform="translate(500,240)"><text font-size="40" text-anchor="middle" y="10">✋</text><text y="44" text-anchor="middle" fill="#5d6678" font-size="12">hand</text></g>
+  <circle class="flying" cx="0" cy="0" r="11" fill="#e8590c" style="display:none"/>`;
+}
+drawCatapult('cat1');drawCatapult('cat2');
+const q=(id,sel)=>document.querySelector('#'+id+' '+sel);
+function setLed(id,c){q(id,'.led').setAttribute('fill',c)}
+function lock(id){q(id,'#arm').classList.remove('fire');q(id,'#horn').classList.remove('open');q(id,'.ball').style.display='';q(id,'.flying').style.display='none';setLed(id,'#e03131')}
+function fly(id,done){
+  const b=q(id,'.flying'),start=performance.now();
+  q(id,'.ball').style.display='none';b.style.display='';
+  const sx=177,sy=121,ex=585,ey=285;
+  (function step(t){let k=Math.min((t-start)/900,1);
+    b.setAttribute('cx',sx+(ex-sx)*k);b.setAttribute('cy',sy+(ey-sy)*k-300*k*(1-k));
+    if(k<1)requestAnimationFrame(step);else done&&done();})(start);
+}
+function fireSeq(id,done){
+  setLed(id,'#f59f00');
+  setTimeout(()=>{setLed(id,'#2f9e44');q(id,'#horn').classList.add('open');
+    setTimeout(()=>{q(id,'#arm').classList.add('fire');setTimeout(()=>fly(id,done),120)},250)},1000);
+}
+let demoBusy=false;
+function demoLaunch(id){if(demoBusy)return;demoBusy=true;lock(id);q(id,'.wave').classList.add('on');
+  setTimeout(()=>fireSeq(id,()=>{q(id,'.wave').classList.remove('on');setTimeout(()=>{lock(id);demoBusy=false},1200)}),600);}
+
+let thr=15,fired=false,simBusy=false;
+const distIn=document.getElementById('distIn'),statusEl=document.getElementById('status');
+q('cat2','.wave').classList.add('on');
+function updSim(){
+  const d=+distIn.value;document.getElementById('distOut').textContent=d+' cm';
+  q('cat2','.obj').setAttribute('transform',`translate(${400+d*2.6},240)`);
+  if(fired||simBusy)return;
+  if(d<thr){simBusy=true;statusEl.textContent='🟡 HAND DETECTED · Get ready…';
+    setTimeout(()=>statusEl.textContent='🟢 LAUNCH! Servo → 90°',1000);
+    fireSeq('cat2',()=>{fired=true;simBusy=false;statusEl.textContent='⚪ Fired. Press Button A to relock.'});}
+  else statusEl.textContent='🔴 LOCKED · Waiting for a hand';
+}
+distIn.addEventListener('input',updSim);
+function resetSim(){fired=false;simBusy=false;lock('cat2');distIn.value=60;updSim()}
+function changeThr(v){thr=Math.max(5,Math.min(60,thr+v));document.getElementById('thrOut').textContent=thr;updSim()}
+updSim();
+
+const paData=[
+  ['Accurate + Precise','#2f9e44',[[0,0],[4,-3],[-3,3],[2,4],[-4,-2]],'Close to target AND each other'],
+  ['Precise, not Accurate','#1971c2',[[28,-22],[31,-19],[26,-25],[30,-24],[27,-20]],'Grouped together, but off target'],
+  ['Accurate, not Precise','#e8590c',[[-30,10],[25,-20],[5,32],[-15,-28],[20,22]],'Spread out, but centered on target'],
+  ['Neither','#e03131',[[30,-30],[-10,30],[35,15],[-35,-5],[10,-38]],'Spread out AND off target']];
+document.getElementById('pa').innerHTML=paData.map(([t,c,pts,s])=>`<div class="card"><svg viewBox="-50 -50 100 100" width="100%" style="max-width:170px">${[45,33,21,9].map((r,i)=>`<circle r="${r}" fill="${i%2?'#fff':'#ffc9c9'}" stroke="#e03131" stroke-width=".6"/>`).join('')}${pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`).join('')}</svg><b style="color:${c}">${t}</b><small>${s}</small></div>`).join('');
+
+const T=document.getElementById('target'),C=220,PX=8;let pts=[];
+function drawTarget(){
+  let h='';for(let r=25;r>=5;r-=5)h+=`<circle cx="${C}" cy="${C}" r="${r*PX}" fill="${(r/5)%2?'#ff8787':'#fff'}" stroke="#e03131" stroke-width="1"/>`;
+  h+=`<line x1="${C}" y1="10" x2="${C}" y2="430" stroke="#1d2433" stroke-opacity=".2"/><line x1="10" y1="${C}" x2="430" y2="${C}" stroke="#1d2433" stroke-opacity=".2"/>`;
+  h+=`<text x="${C}" y="22" text-anchor="middle" fill="#1d2433" font-size="13" font-weight="700">LONG</text><text x="${C}" y="432" text-anchor="middle" fill="#1d2433" font-size="13" font-weight="700">SHORT ↓ catapult</text>`;
+  pts.forEach((p,i)=>{h+=`<circle cx="${p.x}" cy="${p.y}" r="13" fill="#1d2433" stroke="#fff" stroke-width="3"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700" font-family="Space Grotesk,sans-serif">${i+1}</text>`});
+  if(pts.length>1){const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;h+=`<path d="M${cx-9} ${cy}h18M${cx} ${cy-9}v18" stroke="#1971c2" stroke-width="4"/>`}
+  T.innerHTML=h;
+}
+function dir(p){const dx=p.x-C,dy=p.y-C;if(Math.hypot(dx,dy)<PX*3)return'bullseye';let s=[];if(dy>PX*3)s.push('short');if(dy<-PX*3)s.push('long');if(dx<-PX*3)s.push('left');if(dx>PX*3)s.push('right');return s.join(' + ')}
+function render(){
+  drawTarget();const d=pts.map(p=>Math.hypot(p.x-C,p.y-C)/PX);
+  document.getElementById('rows').innerHTML=[0,1,2,3,4].map(i=>`<tr><td class="mono">${i+1}</td><td class="mono">${d[i]!=null?d[i].toFixed(1)+' cm':'–'}</td><td>${pts[i]?dir(pts[i]):''}</td></tr>`).join('');
+  const m=document.getElementById('mean'),r=document.getElementById('range'),v=document.getElementById('verdict');
+  if(!d.length){m.textContent=r.textContent='–';v.textContent='Record 5 launches to see your verdict.';return}
+  const mean=d.reduce((a,b)=>a+b,0)/d.length,range=Math.max(...d)-Math.min(...d);
+  m.textContent=mean.toFixed(1)+' cm';r.textContent=range.toFixed(1)+' cm';
+  if(d.length<5){v.textContent=`${5-d.length} more launch${d.length==4?'':'es'} to go…`;return}
+  const acc=mean<=5,pre=range<=8;
+  v.innerHTML=acc&&pre?'🏆 <b>Accurate AND precise.</b> Great engineering!':pre?'🎯 <b>Precise, not accurate.</b> Consistent error → adjust position or tension.':acc?'📐 <b>Accurate, not precise.</b> Find what changes between launches.':'🔧 <b>Neither yet.</b> Fix consistency first, then aim.';
+}
+T.addEventListener('click',e=>{if(pts.length>=5)return;const b=T.getBoundingClientRect(),s=440/b.width;pts.push({x:(e.clientX-b.left)*s,y:(e.clientY-b.top)*s});render()});
+function undoPt(){pts.pop();render()}
+function clearPts(){pts=[];render()}
+function examplePts(){pts=[[-3,11.6],[2,7.7],[4,14.5],[-2,9.8],[1,8.9]].map(([x,y])=>({x:C+x*PX,y:C+y*PX}));render()}
+render();
+
+document.querySelectorAll('.step').forEach(el=>el.addEventListener('click',()=>el.classList.toggle('done')));
+
+let tLeft=0,tRun=null;const tD=document.getElementById('tDisp'),tB=document.getElementById('tBtn');
+function showT(){tD.textContent=Math.floor(tLeft/60)+':'+String(tLeft%60).padStart(2,'0');tD.classList.toggle('warn',!!tRun&&tLeft<=10)}
+function setTimer(s){stopT();tLeft=s;showT()}
+function stopT(){clearInterval(tRun);tRun=null;tB.textContent='▶';showT()}
+function toggleTimer(){if(tRun){stopT();return}if(!tLeft)return;tB.textContent='⏸';tRun=setInterval(()=>{tLeft--;showT();if(tLeft<=0){stopT();tD.classList.add('warn');setTimeout(()=>tD.classList.remove('warn'),3000)}},1000)}
+
+const notesEl=document.getElementById('notes');
+function toggleNotes(){notesEl.classList.toggle('show')}
+
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+const dots=document.getElementById('dots');
+slides.forEach((_,i)=>{const d=document.createElement('div');d.className='dot';d.onclick=()=>go(i);dots.appendChild(d)});
+function go(i){i=Math.max(0,Math.min(slides.length-1,i));cur=i;
+  slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k<=i));
+  document.getElementById('count').textContent=`${i+1} / ${slides.length}`;
+  document.getElementById('notesTxt').textContent=slides[i].dataset.notes||'';
+  const t=+slides[i].dataset.timer;if(t&&!tRun)setTimer(t);}
+function goId(id){go(slides.findIndex(s=>s.id===id))}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key))go(cur-1);
+  if(e.key==='n'||e.key==='N')toggleNotes();});
+go(0);
+</script>
+</body>
+</html>
